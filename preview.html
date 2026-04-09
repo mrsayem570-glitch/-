@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ad Earning System</title>
+
+<style>
+body{
+    font-family:Arial;
+    background:#111;
+    color:#fff;
+    text-align:center;
+}
+
+button{
+    padding:10px 20px;
+    margin:5px;
+    border:none;
+    border-radius:5px;
+    background:#00ffcc;
+    color:#000;
+    cursor:pointer;
+}
+
+button:disabled{
+    background:#555;
+}
+
+#progress-circle{
+    width:120px;
+    height:120px;
+    border-radius:50%;
+    margin:20px auto;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Earn Points</h2>
+
+<p>Ads Watched: <span id="watched-ads">0</span></p>
+<p>Points: <span id="earned-points">0</span></p>
+
+<div id="progress-circle"></div>
+<p id="ads-progress">0%</p>
+
+<button id="watch-ad-btn" disabled>Watch Ad</button>
+
+<!-- Monetag Script -->
+<script src='//libtl.com/sdk.js' data-zone='10852660' data-sdk='show_10852660'></script>
+
+<script>
+
+// Load Data
+let watchedAdsCount = parseInt(localStorage.getItem('watchedAdsCount')) || 0;
+let earnedPoints = parseFloat(localStorage.getItem('earnedPoints')) || 0;
+
+let monetagLoaded = false;
+let lastAdTime = 0;
+let DAILY_LIMIT = 50;
+
+// UI Update
+function updateUI(){
+    document.getElementById('watched-ads').textContent = watchedAdsCount;
+    document.getElementById('earned-points').textContent = earnedPoints.toFixed(2);
+
+    let percent = Math.min((watchedAdsCount/10)*100,100);
+    document.getElementById('ads-progress').textContent = percent + '%';
+
+    document.getElementById('progress-circle').style.background =
+    `conic-gradient(#00ffcc ${percent}%, rgba(0,255,204,0.1) ${percent}%)`;
+}
+
+updateUI();
+
+// SDK Load Check
+function checkSDK(){
+    if(typeof window.show_10852660 === 'function'){
+        monetagLoaded = true;
+        document.getElementById('watch-ad-btn').disabled = false;
+    } else {
+        setTimeout(checkSDK, 500);
+    }
+}
+window.addEventListener('DOMContentLoaded', checkSDK);
+
+// Watch Ad (SAFE)
+document.getElementById('watch-ad-btn').addEventListener('click', ()=>{
+
+    if(!monetagLoaded){
+        alert('Ad not loaded');
+        return;
+    }
+
+    // Cooldown
+    if(Date.now() - lastAdTime < 10000){
+        alert("Wait 10 seconds");
+        return;
+    }
+
+    // Daily limit
+    if(watchedAdsCount >= DAILY_LIMIT){
+        alert("Daily limit reached!");
+        return;
+    }
+
+    lastAdTime = Date.now();
+
+    show_10852660().then(()=>{
+
+        watchedAdsCount++;
+        earnedPoints += 0.5;
+
+        localStorage.setItem('watchedAdsCount', watchedAdsCount);
+        localStorage.setItem('earnedPoints', earnedPoints.toFixed(2));
+
+        updateUI();
+
+    }).catch(()=>{
+        alert('Ad failed');
+    });
+
+});
+
+</script>
+
+</body>
+</html>
